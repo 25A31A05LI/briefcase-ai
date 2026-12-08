@@ -9,7 +9,7 @@ a warning and returns a safe value instead of crashing the analysis.
 
 import logging
 import uuid
-
+from typing import Any
 from sqlalchemy import select
 
 from app.db.base import SessionFactory
@@ -109,4 +109,31 @@ async def delete_case(case_id: str) -> bool:
             return True
     except Exception as exc:
         logger.warning("DB delete failed (offline?): %s", exc)
+        return False
+
+async def save_partial(case_id: str, field: str, data: Any) -> bool:
+    """
+    Update one field of a case record (for progressive saving).
+    Creates the case if it doesn't exist yet.
+    """
+    from app.db.base import SessionFactory
+    from app.db.models import Case
+    import uuid as uuid_module
+
+    try:
+        async with SessionFactory() as session:
+            case = await session.get(Case, uuid_module.UUID(case_id))
+            if not case:
+                # First save — create the case
+                case = Case(id=uuid_module.UUID(case_id), title="Processing...", status="processing")
+                session.add(case)
+
+            # Update the specific field
+            if hasattr(case, field):
+                setattr(case, field, data)
+                await session.commit()
+                return True
+            return False
+    except Exception as exc:
+        logger.warning("Partial save failed (%s): %s", field, exc)
         return False

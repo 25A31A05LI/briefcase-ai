@@ -24,7 +24,7 @@ client = genai.Client(api_key=settings.gemini_api_key)
 
 GENERATION_CONFIG = types.GenerateContentConfig(
     temperature=0.2,       # factual, deterministic outputs (not creative)
-    max_output_tokens=8192,
+    max_output_tokens=2048,
 )
 
 
