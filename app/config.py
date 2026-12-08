@@ -22,7 +22,7 @@ class Settings:
 
     gemini_api_key: str
     database_url: str
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-flash-latest"
     max_upload_mb: int = 20
     max_agent_retries: int = 3
 
