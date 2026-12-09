@@ -6,7 +6,8 @@ Responsibilities:
 2. Stream live status events (for WebSocket animation)
 3. Pass each agent's output to the next agent's input
 4. Save partial results to DB after each stage
-5. Handle failures gracefully (one agent fails → others continue)
+5. Cache the final result for offline Demo Mode
+6. Handle failures gracefully (one agent fails → others continue)
 
 Optimizations:
 - Upload all files to Gemini ONCE (parallel)
@@ -29,6 +30,7 @@ from app.agents.contradiction_agent import ContradictionAgent
 from app.agents.legal_analyst_agent import LegalAnalystAgent
 from app.agents.timeline_agent import TimelineAgent
 from app.db import case_repository
+from app.services import cache_service
 from app.services.file_service import upload_many
 
 logger = logging.getLogger(__name__)
@@ -124,9 +126,15 @@ class PipelineOrchestrator:
 
             clerk_data = [r["data"] for r in clerk_results if r["ok"]]
             result["documents_summary"] = clerk_data
+
+            # Log any Clerk failures for debugging
             for i, r in enumerate(clerk_results):
                 if not r["ok"]:
-                    logger.warning("Clerk failed for %s: %s", filenames[i], r.get("error", "unknown"))
+                    logger.warning(
+                        "Clerk failed for %s: %s",
+                        filenames[i] if i < len(filenames) else "?",
+                        r.get("error", "unknown"),
+                    )
 
             await emit({
                 "agent": "clerk",
@@ -157,8 +165,6 @@ class PipelineOrchestrator:
             })
 
             # Run both in parallel
-            parallel_start = time.perf_counter()
-
             timeline_result, contradiction_result = await asyncio.gather(
                 self.timeline.run(
                     {"clerk_summaries": clerk_json},
@@ -172,8 +178,6 @@ class PipelineOrchestrator:
                     files=gemini_files,
                 ),
             )
-
-            parallel_elapsed = time.perf_counter() - parallel_start
 
             # Process Timeline result
             if timeline_result["ok"]:
@@ -260,10 +264,19 @@ class PipelineOrchestrator:
                 "error": brief_result.get("error"),
             })
 
-            # ========== FINAL: Save complete result ==========
+            # ========== FINAL: Save complete result to DB ==========
             final_id = await case_repository.save_case(title, result)
             if final_id:
                 result["id"] = final_id  # Use DB id if save succeeded
+
+            # ========== Cache the result for offline Demo Mode ==========
+            # This runs BEFORE the "complete" emit, so cache is
+            # guaranteed to exist by the time the frontend can click Demo Mode.
+            try:
+                cache_service.save_result(result)
+                logger.info("Demo cache updated: %s", result.get("title"))
+            except Exception as exc:
+                logger.warning("Cache save failed: %s", exc)
 
             await emit({
                 "agent": "pipeline",

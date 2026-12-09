@@ -161,6 +161,20 @@ async def websocket_analyze(websocket: WebSocket):
         await websocket.close()
 @router.get("/demo-cache")
 async def demo_cache():
-    """Serve the last cached analysis — powers offline demo mode."""
+    """Serve last cached analysis. Falls back to the newest case in Neon."""
     data = cache_service.load_cached_result()
-    return data or {"error": "no cache yet — run one real analysis first"}
+    if data and not data.get("error"):
+        return data
+
+    try:  # fallback: most recent case from DB
+        cases = await case_repository.list_cases()
+        if cases:
+            latest = await case_repository.get_case(cases[0]["id"])
+            if latest:
+                cache_service.save_result(latest)  # persist for next time
+                logger.info("Demo cache rebuilt from DB case: %s", latest.get("title"))
+                return latest
+    except Exception as exc:
+        logger.warning("Demo-cache DB fallback failed: %s", exc)
+
+    return {"error": "no cache yet — run one live analysis once, then Demo Mode works offline"}
