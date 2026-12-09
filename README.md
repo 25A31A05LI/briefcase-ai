@@ -2,219 +2,333 @@
 
 **Multi-Agent Criminal Case File Intelligence**
 
-> Built for the AI & Automation Hackathon — Agentic Workflows track.
+> Built for the AI & Automation Hackathon — Agentic Workflows Track.
 
 ---
 
 ## 🎯 The Problem
 
-A single Indian criminal case file is **500+ pages** — FIR, charge sheet, 10-30 witness statements, medical reports, case diaries. A defense lawyer must **read the entire bundle** to build a timeline, spot contradictions, and prepare strategy.
+A single Indian criminal case file can contain **500+ pages** — FIR, charge sheet, 10–30 witness statements, medical reports, case diaries, and other legal documents.
 
-India has **~5 crore pending cases**, and **7 of every 10 prisoners are undertrials** — waiting years for trial. Part of the delay isn't the courts; it's the reading.
+A defense lawyer must read the entire bundle to:
+- Build a chronological timeline.
+- Identify contradictions between witness statements.
+- Analyze evidence and supporting documents.
+- Understand applicable legal provisions.
+- Prepare an effective case strategy.
 
-A contradiction buried on page 417 — "Witness 1 said red shirt, Witness 2 said black" — wins cross-examinations. Humans miss it when fatigued. Machines don't.
+India has approximately **5 crore pending cases**, and **7 out of every 10 prisoners are undertrials** — waiting for their cases to be resolved.
+
+A contradiction buried deep inside hundreds of pages can be difficult to identify through manual review.
+
+**The challenge:** Important information gets buried in massive case files, increasing the time and effort required for legal preparation.
 
 ---
 
 ## 💡 The Solution
 
-**BriefCase AI** is a multi-agent system where **5 specialized AI agents** work like a real legal team:
+**BriefCase AI** is an AI-powered multi-agent system where **5 specialized AI agents** work together like a legal research team.
 
 | Agent | Role | Output |
-|-------|------|--------|
-| 📥 **Clerk** | Reads & classifies every document | Structured JSON with quoted facts |
-| 🕐 **Timeline Builder** | Reconstructs chronological events | Date/time sorted timeline |
-| ⚔️ **Contradiction Detective** | Cross-examines documents against each other | Conflicts with both quotes + severity |
+|---|---|---|
+| 📥 **Clerk** | Reads and classifies every document | Structured JSON with quoted facts |
+| 🕐 **Timeline Builder** | Reconstructs chronological events | Date/time-sorted timeline |
+| ⚔️ **Contradiction Detective** | Compares documents and identifies inconsistencies | Conflicts with source quotes and severity |
 | ⚖️ **Legal Analyst** | Explains charges in plain language | Legal analysis (BNS/BNSS sections) |
-| 📋 **Brief Writer** | Compiles everything | Complete case brief |
+| 📋 **Brief Writer** | Compiles all agent outputs | Complete case brief |
 
-**The killer feature:** Every insight is **cited** — `[Source: Witness Statement 2, Page 3]` with the exact quote. A lawyer verifies in 10 seconds instead of re-reading 10 hours.
+### ⭐ Our Key Innovation
+
+Every important AI-generated insight includes its source reference.
+
+Example:
+
+`[Source: Witness Statement 2, Page 3]`
+
+This allows lawyers to verify findings against the original documents instead of manually searching through hundreds of pages.
 
 ---
 
 ## 🎬 Demo Modes
 
-### 🎬 Offline Demo Mode (recommended for evaluation)
-Uses a cached analysis — **zero API calls**, needs no internet.
-1. Start server: `uvicorn app.main:app --reload`
-2. Open: `http://127.0.0.1:8000/ui`
-3. Click **"🎬 Demo Mode"**
+### 🎬 Offline Demo Mode
 
-**Why this exists:** Live AI systems are subject to rate limits and network failures. Demo Mode is a **production-grade reliability feature**, not a shortcut — it proves the system's output without depending on cloud infrastructure.
+**Recommended for hackathon evaluation.**
+
+Uses cached analysis data with:
+- Zero API calls.
+- No internet dependency.
+- Pre-generated analysis results.
+- Interactive cinematic demonstration.
+
+**How to run:**
+
+1. Start the server:
+
+   `uvicorn app.main:app --reload`
+
+2. Open:
+
+   `http://127.0.0.1:8000/ui`
+
+3. Click **🎬 Demo Mode**.
+
+**Why Offline Demo Mode?**
+
+Live AI systems can experience API rate limits, network failures, and service interruptions.
+
+Demo Mode provides a reliable way to demonstrate the system without depending on external cloud infrastructure.
 
 ### 🔴 Live Mode
-Upload 5 PDFs → full 5-agent pipeline runs in real-time (~90-170s).
-Requires: valid `GEMINI_API_KEY` + internet.
+
+Upload 5 PDF documents and execute the complete 5-agent analysis pipeline.
+
+- Real-time document processing.
+- AI-powered analysis.
+- Chronological timeline generation.
+- Contradiction identification.
+- Legal analysis and case brief generation.
+
+**Estimated processing time:** 90–170 seconds, depending on API and network conditions.
+
+**Requirements:**
+- Valid `GEMINI_API_KEY`
+- Internet connection.
 
 ---
 
-## 🏗️ Architecture
-┌──────────────────────────────────────────────────────────┐
-│ Frontend: Pixi.js cinematic 2D law office UI │
-│ (WebSocket-driven, animated agents, camera direction) │
-└────────────────────────┬─────────────────────────────────┘
-│ WebSocket /ws/analyze
-┌────────────────────────▼─────────────────────────────────┐
-│ Backend: FastAPI + WebSocket orchestration │
-│ ┌──────────────────────────────────────────────────┐ │
-│ │ Pipeline Orchestrator │ │
-│ │ ┌───────┐ ┌──────┐ ┌─────────┐ ┌──────┐ ┌────┐ │ │
-│ │ │ Clerk │→│Time- │→│ Contra- │→│Legal │→│Brief│ │ │
-│ │ │ (5×) │ │line │ │ diction │ │Analyst│ │ │ │ │
-│ │ └───────┘ └──────┘ └─────────┘ └──────┘ └────┘ │ │
-│ │ Parallel where possible · Status streamed live │ │
-│ └──────────────────────────────────────────────────┘ │
-│ ┌──────────────┐ ┌──────────────┐ ┌───────────────┐ │
-│ │ Gemini 2.x │ │ Neon Postgres│ │ Demo Cache │ │
-│ │ (LLM engine) │ │ (persistence)│ │ (offline) │ │
-│ └──────────────┘ └──────────────┘ └───────────────┘ │
-└──────────────────────────────────────────────────────────┘
+## 🏗️ System Architecture
 
-Full design: see [ARCHITECTURE.md](./ARCHITECTURE.md) and [SCHEMA.md](./SCHEMA.md).
+```text
+┌──────────────────────────────────────────────────────────┐
+│              FRONTEND: PIXI.JS CINEMATIC UI               │
+│          2D Law Office | Animated AI Agents               │
+└────────────────────────┬─────────────────────────────────┘
+                         │
+                  WebSocket /ws/analyze
+                         │
+┌────────────────────────▼─────────────────────────────────┐
+│                BACKEND: FASTAPI                           │
+│                                                          │
+│                PIPELINE ORCHESTRATOR                     │
+│                                                          │
+│  ┌─────────┐  ┌──────────┐  ┌──────────────┐             │
+│  │  Clerk  │→ │ Timeline │→ │ Contradiction│             │
+│  │  Agent  │  │  Builder │  │  Detective   │             │
+│  └─────────┘  └──────────┘  └──────────────┘             │
+│                                      │                   │
+│                                      ▼                   │
+│                           ┌────────────────┐             │
+│                           │ Legal Analyst  │             │
+│                           └────────────────┘             │
+│                                      │                   │
+│                                      ▼                   │
+│                           ┌────────────────┐             │
+│                           │  Brief Writer  │             │
+│                           └────────────────┘             │
+│                                                          │
+│  ┌──────────────┐  ┌──────────────┐  ┌───────────────┐  │
+│  │ Gemini API   │  │ Neon Postgres│  │ Demo Cache    │  │
+│  │ AI Engine    │  │ Database     │  │ Offline Mode  │  │
+│  └──────────────┘  └──────────────┘  └───────────────┘  │
+└──────────────────────────────────────────────────────────┘
+```
+
+**Full technical documentation:**
+- [ARCHITECTURE.md](./ARCHITECTURE.md)
+- [SCHEMA.md](./SCHEMA.md)
 
 ---
 
 ## 🛠️ Tech Stack
 
-| Layer | Choice | Why |
-|-------|--------|-----|
-| Language | Python 3.12 | Team proficiency + ecosystem |
-| API | FastAPI + Uvicorn | Async-native, auto `/docs`, WebSocket support |
-| LLM | Google Gemini (Flash) | 1M context — entire case fits in one prompt |
-| Database | Neon Postgres (SQLAlchemy async) | Serverless, JSONB for structured agent output |
-| Frontend | Pixi.js + vanilla JS | Cinematic 2D, zero build tools |
-| Backup UI | Streamlit | Fail-safe demo path |
-| Testing | Pytest + httpx | 10 passing tests on json_utils, live DB, live API |
+| Layer | Technology | Purpose |
+|---|---|---|
+| Programming Language | Python 3.12 | Backend development |
+| Backend API | FastAPI + Uvicorn | API and WebSocket orchestration |
+| AI Engine | Google Gemini | Document understanding and AI analysis |
+| Database | Neon PostgreSQL | Persistent case storage |
+| ORM | SQLAlchemy | Database operations |
+| Data Validation | Pydantic | Structured agent outputs |
+| Frontend | Pixi.js + Vanilla JavaScript | Cinematic 2D interface |
+| Backup UI | Streamlit | Alternative demonstration interface |
+| Testing | Pytest + HTTPX | Backend and API testing |
 
-**Explicitly NOT used:** LangChain, CrewAI, vector databases, OCR libraries, Docker — each adds failure surface. **5 prompts + 5 functions IS the architecture.**
+### Technologies Deliberately Avoided
+
+- LangChain
+- CrewAI
+- Vector databases
+- Separate OCR libraries
+- Docker
+
+**Design philosophy:** Keep the architecture lightweight, understandable, and reliable using specialized agents and direct Python orchestration.
 
 ---
 
 ## 📁 Project Structure
+
+```text
 briefcase-ai/
+│
 ├── app/
-│ ├── main.py # FastAPI app, static mount, lifespan
-│ ├── config.py # Settings (Gemini, DB)
-│ ├── api/routes.py # REST + WebSocket
-│ ├── agents/ # 5 specialist agents (BaseAgent shared logic)
-│ ├── orchestrator/ # Pipeline: parallel where possible, DB saves, cache
-│ ├── db/ # SQLAlchemy models + case_repository
-│ ├── schemas/ # Pydantic API contracts
-│ └── services/ # file_service (Gemini uploads), cache_service
-├── frontend/ # Pixi.js cinematic UI
-│ ├── index.html
-│ └── office.js
-├── tests/ # 10+ tests, pytest
-├── demo_data/ # 5 synthetic demo PDFs
-├── make_demo_cache.py # Populate offline cache from DB
-└── demo_cache.json # Offline playback data
+│   ├── main.py
+│   ├── config.py
+│   │
+│   ├── api/
+│   │   └── routes.py
+│   │
+│   ├── agents/
+│   │   └── 5 specialized AI agents
+│   │
+│   ├── orchestrator/
+│   │   └── Pipeline orchestration
+│   │
+│   ├── db/
+│   │   └── Database models and repository
+│   │
+│   ├── schemas/
+│   │   └── Pydantic models
+│   │
+│   └── services/
+│       └── File and cache services
+│
+├── frontend/
+│   ├── index.html
+│   └── office.js
+│
+├── tests/
+│
+├── demo_data/
+│   └── Synthetic demo PDFs
+│
+├── make_demo_cache.py
+├── demo_cache.json
+├── requirements.txt
+├── .env.example
+├── README.md
+├── ARCHITECTURE.md
+└── SCHEMA.md
+```
 
 ---
 
 ## 🚀 Quick Start
 
+Follow these steps to run BriefCase AI locally.
+
+### 1. Clone the Repository
+
 ```bash
-# 1. Install
+git clone https://github.com/25A31A05LI/briefcase-ai.git
+
+cd briefcase-ai
+```
+
+### 2. Create a Virtual Environment
+
+```bash
 python -m venv venv
-venv\Scripts\activate          # Windows
+```
+
+Activate it on Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+### 3. Install Dependencies
+
+```bash
 pip install -r requirements.txt
+```
 
-# 2. Configure
-cp .env.example .env
-# Edit .env:
-#   GEMINI_API_KEY=...   (from aistudio.google.com — free)
-#   DATABASE_URL=postgresql+asyncpg://...  (from neon.tech — free)
+### 4. Configure Environment Variables
 
-# 3. Run backend
+Create your `.env` file using `.env.example`.
+
+Configure:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+
+DATABASE_URL=your_neon_database_url
+```
+
+### 5. Start the Backend Server
+
+```bash
 uvicorn app.main:app --reload
+```
 
-# 4. Open
-# http://127.0.0.1:8000/ui     ← cinematic UI
-# http://127.0.0.1:8000/docs   ← REST API
+### 6. Open the Application
 
-🔌 API Endpoints
-Method	Path	Purpose
-GET	/	Service info
-GET	/docs	Interactive API docs
-WS	/ws/analyze	Live agent status streaming
-GET	/analyze/{id}	Full analysis result
-GET	/analyze/{id}/contradictions	Partial result (queryable during run)
-GET	/cases	Historical case list
-GET	/demo-cache	Offline playback data
-GET	/ui	Cinematic frontend
-🛡️ Reliability Features
-Multi-model fallback chain — if gemini-3.5-flash is overloaded, the client hops to 3.5-flash-lite, then a third model
-Exponential backoff — retries with 2s/4s/8s delays
-Demo Mode — offline cached playback, zero API dependency
-Graceful DB degradation — if Neon is unreachable, analysis still runs; caching is skipped with a warning
-Token-based cancellation — reset button kills all in-flight animations and backend runs permanently
-⚖️ Ethical Design
-Not legal advice — AI-generated information only; every output ends with disclaimer
-Human-in-the-loop — the lawyer makes every decision; we compress reading from weeks to minutes
-Synthetic demo data — no real victim/witness data used (which would be legally protected in India)
-Every insight cited — verifiable against source documents
+| Page | URL | Purpose |
+|---|---|---|
+| Main UI | http://127.0.0.1:8000/ui | Cinematic interface |
+| API Docs | http://127.0.0.1:8000/docs | Interactive API documentation |
 
-👥 Team
+---
+
+## 🔌 API Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/` | Service information |
+| GET | `/docs` | Interactive API documentation |
+| WS | `/ws/analyze` | Live agent status streaming |
+| GET | `/analyze/{id}` | Complete analysis result |
+| GET | `/analyze/{id}/contradictions` | Contradiction results |
+| GET | `/cases` | Historical case list |
+| GET | `/demo-cache` | Offline demo data |
+| GET | `/ui` | Cinematic frontend |
+
+---
+
+## 🛡️ Reliability Features
+
+BriefCase AI focuses on reliability in both online and offline environments.
+
+1. **Multi-model fallback:** Attempts alternative supported Gemini models when the primary model is unavailable.
+2. **Exponential Backoff:** Retries failed requests with increasing delays.
+3. **Offline Demo Mode:** Uses cached results without requiring API calls.
+4. **Graceful Database Degradation:** Allows analysis to continue when the database is unavailable, while skipping persistence.
+5. **Token-based Cancellation:** Prevents outdated processing runs from continuing after a reset.
+
+---
+
+## ⚖️ Ethical Design
+
+BriefCase AI is designed as a legal document intelligence assistant, not a replacement for lawyers or judges.
+
+Our principles:
+
+- **Not Legal Advice:** AI-generated information is for research and assistance only.
+- **Human-in-the-Loop:** Lawyers retain control over legal decisions and case strategy.
+- **Privacy Awareness:** Synthetic demonstration documents are used instead of real victim or witness information.
+- **Source Verification:** Important findings include references to their original documents.
+- **Responsible AI:** AI-generated findings must be independently verified before being used in legal proceedings.
+
+---
+
+## 👥 Team
+
+**Team BriefCase AI**
 
 1. Y H D RAMAKRISHNA
 2. G S D S S KOUSHIK
 3. P RAM KIRAN
 
-📜 License
+---
 
+## 📜 License
 
+This project is licensed under the MIT License. See the `LICENSE` file for details.
 
 ---
 
-## 📄 DELIVERABLE 2: `ARCHITECTURE.md` — Paste-Ready
+## 🌟 Our Vision
 
-Create at project root:
+**Making legal document analysis faster, more organized, and more accessible through AI.**
 
-```markdown
-# BriefCase AI — System Architecture
-
-Deep-dive reference for judges, engineers, and future contributors.
-
----
-
-## 🎯 Design Principles
-
-1. **Verifiability over fluency** — every AI claim cites source + quote
-2. **Reliability over raw speed** — fallback chains, retries, offline mode
-3. **Decomposition over monolith** — 5 specialists, each doing one thing
-4. **Human-in-the-loop** — AI compresses reading; lawyer makes decisions
-5. **Zero-lock-in** — no LangChain/CrewAI; the systems are the code
-
----
-
-## 🏗️ System Diagram
-
-```mermaid
-flowchart TB
-    User[👨‍⚖️ Lawyer] -->|Uploads PDFs| UI[Pixi.js Cinematic UI]
-    UI <-->|WebSocket live status| API[FastAPI Backend]
-    
-    API --> Orch[Pipeline Orchestrator]
-    
-    Orch -->|1. Parallel per doc| Clerk[📥 Clerk Agent ×5]
-    Orch -->|2. Parallel| Timeline[🕐 Timeline Agent]
-    Orch -->|2. Parallel| Contra[⚔️ Contradiction Agent]
-    Orch -->|3. Sequential| Legal[⚖️ Legal Analyst]
-    Orch -->|4. Sequential| Brief[📋 Brief Writer]
-    
-    Clerk --> Gemini[Gemini 2.x API]
-    Timeline --> Gemini
-    Contra --> Gemini
-    Legal --> Gemini
-    Brief --> Gemini
-    
-    Orch --> DB[(Neon Postgres)]
-    Orch --> Cache[Demo Cache JSON]
-    
-    Cache -->|Offline Mode| UI
-    
-    style Clerk fill:#f59e0b
-    style Contra fill:#ef4444
-    style Gemini fill:#3b82f6
-    style DB fill:#10b981
-    style Cache fill:#8b5cf6
+⚖️ **BriefCase AI — Turning Hundreds of Pages into Actionable Legal Intelligence.**
