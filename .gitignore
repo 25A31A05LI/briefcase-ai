@@ -4,3 +4,12 @@ __pycache__/
 *.pyc
 .pytest_cache/
 demo_cache.json
+# Round 1 Evaluation - Local Presentation Files
+evaluation_round1/print/
+evaluation_round1/media/
+evaluation_phase2/print/
+evaluation_phase2/media/
+evaluation_phase3/print/
+evaluation_phase3/media/
+evaluation_phase4/print/
+evaluation_phase4/media/
