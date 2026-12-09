@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>⚖️ BriefCase AI — Chambers</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.4.2/pixi.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0d0d16; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 20px;
+    background: rgba(13,13,22,0.85); backdrop-filter: blur(8px);
+    border-bottom: 1px solid #2a2a3d;
+  }
+  #topbar h1 { color: #f59e0b; font-size: 20px; letter-spacing: 1px; }
+  #topbar input[type=text] {
+    background: #1e1e2e; border: 1px solid #3d3d54; color: #e5e7eb;
+    padding: 8px 12px; border-radius: 8px; width: 240px; outline: none;
+  }
+  .file-label {
+    background: #1e1e2e; border: 1px dashed #3d3d54; color: #9ca3af;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px;
+  }
+  .file-label:hover { border-color: #f59e0b; color: #f59e0b; }
+  #fileInput { display: none; }
+  .btn {
+    background: linear-gradient(90deg, #f59e0b, #ef4444); color: #fff;
+    border: none; padding: 9px 20px; border-radius: 8px; font-weight: 700;
+    cursor: pointer; transition: transform .15s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .btn.ghost { background: #1e1e2e; border: 1px solid #3d3d54; }
+  #fileCount { color: #6b7280; font-size: 12px; }
+
+  #stage { position: fixed; inset: 0; }
+
+  /* Cinematic letterbox bars */
+  .bar {
+    position: fixed; left: 0; right: 0; height: 0; background: #000;
+    z-index: 40; transition: height 0.9s cubic-bezier(.7,0,.3,1);
+  }
+  #barTop { top: 0; } #barBottom { bottom: 0; }
+  body.cinema .bar { height: 11vh; }
+
+  /* Vignette */
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 30;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%);
+  }
+
+  /* White flash for the paper throw */
+  #flash {
+    position: fixed; inset: 0; background: #fff; opacity: 0;
+    pointer-events: none; z-index: 60; transition: opacity 0.15s;
+  }
+
+  /* Status ticker */
+  #ticker {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 50; color: #9ca3af; font-size: 14px;
+    background: rgba(13,13,22,0.8); padding: 8px 20px; border-radius: 20px;
+    border: 1px solid #2a2a3d;
+  }
+
+  /* Report modal */
+  #report {
+    position: fixed; inset: 6vh 8vw; z-index: 70; display: none;
+    background: #14141f; border: 1px solid #f59e0b; border-radius: 16px;
+    box-shadow: 0 0 80px rgba(245,158,11,0.25);
+    padding: 28px; overflow-y: auto; color: #e5e7eb;
+  }
+  #report.show { display: block; animation: repIn 0.5s ease; }
+  @keyframes repIn { from { opacity:0; transform: scale(.85);} to { opacity:1; transform: scale(1);} }
+  #report h2 { color: #f59e0b; margin-bottom: 12px; }
+  #report .metrics { display: flex; gap: 18px; margin: 14px 0; flex-wrap: wrap; }
+  #report .metric {
+    background: #1e1e2e; border: 1px solid #3d3d54; border-radius: 10px;
+    padding: 12px 18px; text-align: center;
+  }
+  #report .metric b { font-size: 24px; color: #f59e0b; display: block; }
+  .contra {
+    border-left: 4px solid #ef4444; background: #1e1e2e;
+    padding: 14px 16px; margin: 10px 0; border-radius: 8px;
+  }
+  .contra.medium { border-left-color: #f59e0b; }
+  .contra.low { border-left-color: #3b82f6; }
+  .contra .src { font-family: monospace; font-size: 12px; color: #9ca3af; margin-top: 6px; }
+  #repBrief { margin-top: 18px; line-height: 1.7; }
+  #repBrief h1, #repBrief h2 { color: #f59e0b; margin: 14px 0 6px; }
+  #closeRep {
+    position: sticky; top: 0; float: right;
+    background: #ef4444; color: #fff; border: none; border-radius: 8px;
+    padding: 8px 16px; cursor: pointer; font-weight: 700;
+  }
+</style>
+</head>
+<body>
+  <div id="topbar">
+    <h1>⚖️ BriefCase Chambers</h1>
+    <input type="text" id="caseTitle" value="State vs. Rohan Verma" placeholder="Case title">
+    <label class="file-label" for="fileInput">📁 Choose case documents</label>
+    <input type="file" id="fileInput" multiple accept=".pdf,.png,.jpg,.jpeg">
+    <span id="fileCount"></span>
+    <button class="btn" id="startBtn" disabled>🚀 Begin Analysis</button>
+    <button class="btn ghost" id="demoBtn">🎬 Demo Mode</button>
+    <button class="btn ghost" id="resetBtn">↺ Reset</button>
+  </div>
+
+  <div id="stage"></div>
+  <div id="vignette"></div>
+  <div class="bar" id="barTop"></div>
+  <div class="bar" id="barBottom"></div>
+  <div id="flash"></div>
+  <div id="ticker">Ready. Upload documents or press 🎬 Demo Mode.</div>
+
+  <div id="report">
+    <button id="closeRep">✕ Back to Office</button>
+    <h2>📋 Case Brief — Delivered</h2>
+    <div class="metrics" id="repMetrics"></div>
+    <h3 style="color:#ef4444">⚔️ Contradictions Found</h3>
+    <div id="repContra"></div>
+    <h3 style="color:#f59e0b">📋 Full Brief</h3>
+    <div id="repBrief"></div>
+  </div>
+
+<script src="office.js"></script>
+</body>
+</html>

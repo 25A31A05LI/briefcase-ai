@@ -159,3 +159,8 @@ async def websocket_analyze(websocket: WebSocket):
         })
     finally:
         await websocket.close()
+@router.get("/demo-cache")
+async def demo_cache():
+    """Serve the last cached analysis — powers offline demo mode."""
+    data = cache_service.load_cached_result()
+    return data or {"error": "no cache yet — run one real analysis first"}

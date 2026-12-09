@@ -53,3 +53,6 @@ app.add_middleware(
 
 # Include routes
 app.include_router(router)
+from fastapi.staticfiles import StaticFiles
+
+app.mount("/ui", StaticFiles(directory="frontend", html=True), name="ui")
